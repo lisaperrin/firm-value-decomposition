@@ -85,6 +85,10 @@ class StatementLike(Protocol):
     def price_currency(self) -> str | None:
         """Trading currency of the price; differs from ``currency`` for cross-listings."""
 
+    @property
+    def fx_rate_at_year_end(self) -> float | None:
+        """Units of ``currency`` per unit of ``price_currency`` at fiscal year end."""
+
 
 class LiveDataError(FirmValueError):
     """The statements do not contain enough to build a panel."""
@@ -220,7 +224,8 @@ def statements_to_panel(
     dropped: list[int] = []
 
     kept = []
-    foreign_price: list[int] = []
+    converted: list[int] = []
+    unconvertible: list[int] = []
     foreign_currencies: set[str] = set()
     for record in records:
         year = record.fiscal_year_end.year
@@ -237,18 +242,26 @@ def statements_to_panel(
             dropped.append(year)
             continue
         if record.price_currency is not None and record.price_currency != record.currency:
-            foreign_price.append(year)
             foreign_currencies.add(record.price_currency)
-            dropped.append(year)
-            continue
+            if record.fx_rate_at_year_end is None:
+                unconvertible.append(year)
+                dropped.append(year)
+                continue
+            converted.append(year)
         kept.append(record)
-    if foreign_price:
-        notes.append(
-            f"price quoted in {'/'.join(sorted(foreign_currencies))} while statements are in "
-            f"{currency}; "
-            f"{len(foreign_price)} fiscal year(s) dropped rather than mix currencies. "
-            "Use the home listing for a single-currency decomposition."
-        )
+    if foreign_currencies:
+        quoted = "/".join(sorted(foreign_currencies))
+        if converted:
+            notes.append(
+                f"price quoted in {quoted}, converted to {currency} at the fiscal year-end "
+                f"exchange rate for {len(converted)} year(s)"
+            )
+        if unconvertible:
+            notes.append(
+                f"price quoted in {quoted} with no year-end exchange rate to {currency}; "
+                f"{len(unconvertible)} fiscal year(s) dropped rather than mix currencies. "
+                "Use the home listing for a single-currency decomposition."
+            )
     if not kept:
         raise LiveDataError(
             f"{symbol}: no fiscal year has net PP&E, a share count and a year-end price in "
@@ -280,7 +293,9 @@ def statements_to_panel(
 
     market = []
     for record in kept:
-        equity = (record.price_at_year_end or 0.0) * (record.shares_outstanding or 0.0)
+        same_currency = record.price_currency is None or record.price_currency == record.currency
+        rate = 1.0 if same_currency else float(record.fx_rate_at_year_end or 0.0)
+        equity = (record.price_at_year_end or 0.0) * (record.shares_outstanding or 0.0) * rate
         value = equity + (record.total_debt or 0.0)
         if options.net_of_cash:
             value -= record.cash or 0.0

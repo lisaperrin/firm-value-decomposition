@@ -94,4 +94,4 @@ source = ["firmvalue"]
 branch = true
 
 [tool.uv.sources]
-marketlens = { git = "https://github.com/lisaperrin/marketlens", rev = "5bdc031129b0bbfc61c7b911f26089b529e96a19" }
+marketlens = { git = "https://github.com/lisaperrin/marketlens", rev = "d1b3a3576042e9fac942d6556b8ac275b503c96f" }

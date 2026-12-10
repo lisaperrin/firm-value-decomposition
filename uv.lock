@@ -707,7 +707,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "marketlens", marker = "extra == 'live'", git = "https://github.com/lisaperrin/marketlens?rev=5bdc031129b0bbfc61c7b911f26089b529e96a19" },
+    { name = "marketlens", marker = "extra == 'live'", git = "https://github.com/lisaperrin/marketlens?rev=d1b3a3576042e9fac942d6556b8ac275b503c96f" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "mcp", specifier = ">=2.0" },
     { name = "numpy", specifier = ">=2.0" },
@@ -1221,7 +1221,7 @@ wheels = [
 [[package]]
 name = "marketlens"
 version = "0.4.0"
-source = { git = "https://github.com/lisaperrin/marketlens?rev=5bdc031129b0bbfc61c7b911f26089b529e96a19#5bdc031129b0bbfc61c7b911f26089b529e96a19" }
+source = { git = "https://github.com/lisaperrin/marketlens?rev=d1b3a3576042e9fac942d6556b8ac275b503c96f#d1b3a3576042e9fac942d6556b8ac275b503c96f" }
 dependencies = [
     { name = "mcp" },
     { name = "pandas" },

@@ -83,16 +83,25 @@ def test_years_without_required_lines_are_dropped_and_noted():
     assert any("debt missing" in note for note in live.notes)
 
 
-def test_price_in_another_currency_is_never_mixed_in():
-    records = make_records(currency="EUR", price_currency="USD")
+def test_cross_listed_price_is_converted_at_the_year_end_rate():
+    records = make_records(currency="EUR", price_currency="USD", fx_rate=0.9)
+    live = statements_to_panel(records, EMPLOYEES, LiveOptions(tax_rate=0.3))
+    last = live.panel.iloc[-1]
+    assert last["market_value"] == pytest.approx(50.0 * 1000.0 * 0.9 + 4000.0)
+    assert live.years_dropped == ()
+    assert any("quoted in USD, converted to EUR" in n for n in live.notes)
+
+
+def test_cross_listed_price_without_a_rate_is_never_mixed_in():
+    records = make_records(currency="EUR", price_currency="USD", fx_rate=None)
     with pytest.raises(LiveDataError, match="reporting currency \\(EUR\\)"):
         statements_to_panel(records, EMPLOYEES)
     mixed = make_records(currency="EUR")
-    mixed[0] = replace(mixed[0], price_currency="USD")
+    mixed[0] = replace(mixed[0], price_currency="USD", fx_rate_at_year_end=None)
     live = statements_to_panel(mixed, EMPLOYEES, LiveOptions(tax_rate=0.3))
     assert live.years_dropped == (2022,)
     assert live.panel["year"].tolist() == [2023, 2024, 2025]
-    assert any("quoted in USD while statements are in EUR" in n for n in live.notes)
+    assert any("no year-end exchange rate to EUR" in n for n in live.notes)
 
 
 def test_no_usable_year_raises():
@@ -192,6 +201,10 @@ def test_marketlens_records_pass_through():
     result = decompose_live(make_statements("NVDA"), 36_000)
     assert result.symbol == "NVDA"
     assert result.by_year["year"].tolist() == [2022, 2023, 2024, 2025]
+    adr = make_statements("SAP", currency="EUR", price_currency="USD", fx_rate=0.9)
+    converted = decompose_live(adr, 100_000)
+    assert converted.currency == "EUR"
+    assert any("converted to EUR" in n for n in converted.notes)
 
 
 class _FakeMarketLens:

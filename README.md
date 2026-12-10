@@ -141,9 +141,10 @@ year. The JSON output has all years. How each stock is built, and the shortcuts 
 - labor: the latest headcount, carried across all years because yfinance has no headcount
   history. Hiring then equals replacement of separations, and the labor share should be
   read as rough.
-- market value: year-end price × shares + debt, `--net-of-cash` optional. The price has to
-  be quoted in the reporting currency, so for an ADR use the home listing (SAP.DE rather
-  than SAP); years whose price is in another currency are dropped and the output says so.
+- market value: year-end price × shares + debt, `--net-of-cash` optional. For a
+  cross-listing (SAP on the NYSE reports in EUR, trades in USD) the price is converted at the
+  fiscal year-end exchange rate marketlens supplies; a year without a rate is dropped and the
+  output says so.
 - tax: US statutory schedule unless `--tax-rate`, with a note for non-US filers.
 
 Four years of one firm can't identify four parameters, so `live` doesn't try. It applies a
