@@ -219,8 +219,14 @@ def live(
     options = LiveOptions(
         brand_share_of_sga=brand_share, tax_rate=tax_rate, net_of_cash=net_of_cash
     )
-    results = [fetch_and_decompose(s, years, params, source, options) for s in symbols]
-    if panel_out is not None:
+    results = []
+    failures: dict[str, str] = {}
+    for symbol in symbols:
+        try:
+            results.append(fetch_and_decompose(symbol, years, params, source, options))
+        except FirmValueError as exc:
+            failures[symbol] = str(exc)
+    if panel_out is not None and results:
         pd.concat([r.by_year.assign(symbol=r.symbol) for r in results]).to_csv(
             panel_out, index=False
         )
@@ -229,7 +235,11 @@ def live(
         if views:
             views.append("")
         views.append(live_view(result))
-    _emit({"results": [r.to_dict() for r in results]}, *views)
+    _emit({"results": [r.to_dict() for r in results], "errors": failures}, *views)
+    for message in failures.values():
+        error_console.print(Text(f"error: {message}"))
+    if failures:
+        raise typer.Exit(code=1)
 
 
 @app.command()

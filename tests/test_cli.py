@@ -134,3 +134,23 @@ def test_live_command(monkeypatch, tmp_path):
     result = runner.invoke(app, ["live", "ACME", "--parameters", str(tmp_path / "nope.json")])
     assert result.exit_code == 1
     assert "not found" in result.output
+
+
+def test_live_reports_each_failing_symbol_and_keeps_going(monkeypatch):
+    def source(symbol, years):
+        if symbol == "BAD":
+            raise live.LiveDataError("BAD: no annual statements")
+        return make_records(symbol, years), 30_000
+
+    monkeypatch.setattr(live, "statements_source", source)
+    result = runner.invoke(app, ["live", "ACME", "BAD", "GOOD"])
+    assert result.exit_code == 1
+    assert "ACME  fiscal 2025" in result.output
+    assert "GOOD  fiscal 2025" in result.output
+    assert "error: BAD: no annual statements" in result.output
+
+    result = runner.invoke(app, ["--json", "live", "ACME", "BAD"])
+    assert result.exit_code == 1
+    payload = json.loads(result.stdout)
+    assert [r["symbol"] for r in payload["results"]] == ["ACME"]
+    assert payload["errors"] == {"BAD": "BAD: no annual statements"}

@@ -81,6 +81,10 @@ class StatementLike(Protocol):
     def price_at_year_end(self) -> float | None:
         """Share price on or before fiscal year end."""
 
+    @property
+    def price_currency(self) -> str | None:
+        """Trading currency of the price; differs from ``currency`` for cross-listings."""
+
 
 class LiveDataError(FirmValueError):
     """The statements do not contain enough to build a panel."""
@@ -216,6 +220,8 @@ def statements_to_panel(
     dropped: list[int] = []
 
     kept = []
+    foreign_price: list[int] = []
+    foreign_currencies: set[str] = set()
     for record in records:
         year = record.fiscal_year_end.year
         missing = [
@@ -230,10 +236,23 @@ def statements_to_panel(
         if missing or record.net_ppe is None or record.net_ppe <= 0:
             dropped.append(year)
             continue
+        if record.price_currency is not None and record.price_currency != record.currency:
+            foreign_price.append(year)
+            foreign_currencies.add(record.price_currency)
+            dropped.append(year)
+            continue
         kept.append(record)
+    if foreign_price:
+        notes.append(
+            f"price quoted in {'/'.join(sorted(foreign_currencies))} while statements are in "
+            f"{currency}; "
+            f"{len(foreign_price)} fiscal year(s) dropped rather than mix currencies. "
+            "Use the home listing for a single-currency decomposition."
+        )
     if not kept:
         raise LiveDataError(
-            f"{symbol}: no fiscal year has net PP&E, a year-end price and a share count"
+            f"{symbol}: no fiscal year has net PP&E, a share count and a year-end price in "
+            f"the reporting currency ({currency})"
         )
     if dropped:
         notes.append(f"dropped fiscal years without the required lines: {dropped}")

@@ -141,7 +141,9 @@ year. The JSON output has all years. How each stock is built, and the shortcuts 
 - labor: the latest headcount, carried across all years because yfinance has no headcount
   history. Hiring then equals replacement of separations, and the labor share should be
   read as rough.
-- market value: year-end price × shares + debt, `--net-of-cash` optional.
+- market value: year-end price × shares + debt, `--net-of-cash` optional. The price has to
+  be quoted in the reporting currency, so for an ADR use the home listing (SAP.DE rather
+  than SAP); years whose price is in another currency are dropped and the output says so.
 - tax: US statutory schedule unless `--tax-rate`, with a note for non-US filers.
 
 Four years of one firm can't identify four parameters, so `live` doesn't try. It applies a
@@ -151,8 +153,8 @@ to each other on purpose. For SAP they are close. For Nvidia they are a factor o
 apart, which tells you the illustrative parameters are nowhere near pricing Nvidia, not that
 the identity is wrong.
 
-marketlens is an optional extra, `firmvalue[live]`, pinned to tag `v0.3.1` in
-`[tool.uv.sources]`. firmvalue only depends on the shape of its `Statements` record (a
+marketlens is an optional extra, `firmvalue[live]`, pinned to a release in
+`[tool.uv.sources]` (0.4.0 or later: it needs the reporting-currency statements). firmvalue only depends on the shape of its `Statements` record (a
 `Protocol`), so the tests run without marketlens installed and without network access.
 
 ## Compustat

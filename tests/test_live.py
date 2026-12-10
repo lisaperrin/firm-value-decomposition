@@ -83,6 +83,18 @@ def test_years_without_required_lines_are_dropped_and_noted():
     assert any("debt missing" in note for note in live.notes)
 
 
+def test_price_in_another_currency_is_never_mixed_in():
+    records = make_records(currency="EUR", price_currency="USD")
+    with pytest.raises(LiveDataError, match="reporting currency \\(EUR\\)"):
+        statements_to_panel(records, EMPLOYEES)
+    mixed = make_records(currency="EUR")
+    mixed[0] = replace(mixed[0], price_currency="USD")
+    live = statements_to_panel(mixed, EMPLOYEES, LiveOptions(tax_rate=0.3))
+    assert live.years_dropped == (2022,)
+    assert live.panel["year"].tolist() == [2023, 2024, 2025]
+    assert any("quoted in USD while statements are in EUR" in n for n in live.notes)
+
+
 def test_no_usable_year_raises():
     records = [replace(r, shares_outstanding=None) for r in make_records()]
     with pytest.raises(LiveDataError, match="share count"):
